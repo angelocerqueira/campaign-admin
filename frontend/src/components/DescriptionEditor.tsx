@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Check } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -38,7 +38,11 @@ export const DescriptionEditor = ({
           onClick={() => onSave(value)}
           disabled={empty || tooLong || !dirty || isSaving}
         >
-          {isSaving ? 'Salvando…' : <><Check className="mr-1.5 h-3.5 w-3.5" /> Salvar</>}
+          {isSaving ? (
+            <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Salvando…</>
+          ) : (
+            <><Check className="mr-1.5 h-3.5 w-3.5" /> Salvar</>
+          )}
         </Button>
       </div>
     </div>
