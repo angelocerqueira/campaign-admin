@@ -28,12 +28,28 @@ export const CampaignSummarySchema = CampaignSchema.pick({
 });
 export type CampaignSummary = z.infer<typeof CampaignSummarySchema>;
 
+const SlugSchema = z
+  .string()
+  .regex(/^[a-z0-9-]+$/, 'slug deve conter apenas letras minúsculas, números e hífens')
+  .min(3)
+  .max(80)
+  .refine((s) => !s.startsWith('-') && !s.endsWith('-'), 'slug não pode iniciar/terminar com hífen');
+
 export const UpdateCampaignBodySchema = z.object({
   name: z.string().min(3).max(160).optional(),
+  slug: SlugSchema.optional(),
   status: CampaignStatusSchema.optional(),
   regulationDescription: z.string().min(1).max(3000).optional(),
 }).strict();
 export type UpdateCampaignBody = z.infer<typeof UpdateCampaignBodySchema>;
+
+export const CreateCampaignBodySchema = z.object({
+  name: z.string().min(3).max(160),
+  slug: SlugSchema,
+  status: CampaignStatusSchema.default('DRAFT'),
+  regulationDescription: z.string().min(1).max(3000),
+}).strict();
+export type CreateCampaignBody = z.infer<typeof CreateCampaignBodySchema>;
 
 export const ListCampaignsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

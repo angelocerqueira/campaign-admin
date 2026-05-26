@@ -1,5 +1,6 @@
 import type {
   Campaign,
+  CreateCampaignBody,
   DevTokenResponse,
   ListCampaignsQuery,
   ListCampaignsResponse,
@@ -58,6 +59,8 @@ export const api = {
   },
   getCampaign: (identifier: string): Promise<Campaign> =>
     fetchJson(`${BASE}/api/campaigns/${identifier}`),
+  createCampaign: (body: CreateCampaignBody): Promise<Campaign> =>
+    fetchJson(`${BASE}/api/campaigns`, { method: 'POST', body: JSON.stringify(body) }),
   updateCampaign: (id: string, body: UpdateCampaignBody): Promise<Campaign> =>
     fetchJson(`${BASE}/api/campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   uploadFile: (

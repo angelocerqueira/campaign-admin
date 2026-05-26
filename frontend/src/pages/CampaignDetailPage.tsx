@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Clock, ChevronRight, Copy, Check, Calendar, FileText, ArrowLeft,
+  Clock, ChevronRight, Copy, Check, Calendar, FileText, ArrowLeft, Pencil,
 } from 'lucide-react';
-import type { CampaignStatus } from 'shared';
+import type { CampaignStatus, CampaignSummary } from 'shared';
 import { AppShell } from '@/components/AppShell';
 import { DescriptionEditor } from '@/components/DescriptionEditor';
 import { PdfUploadCard } from '@/components/PdfUploadCard';
 import { StatusPicker } from '@/components/StatusPicker';
+import { CampaignFormSheet } from '@/components/CampaignFormSheet';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Button } from '@/components/ui/button';
 import { useCampaign } from '@/hooks/useCampaign';
 import { useUpdateCampaign } from '@/hooks/useUpdateCampaign';
 import { useUploadFile } from '@/hooks/useUploadFile';
@@ -21,6 +23,7 @@ import { cn } from '@/lib/utils';
 
 export const CampaignDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const { data: campaign, isLoading, isError, error, refetch } = useCampaign(slug);
 
   const updateMut = useUpdateCampaign(campaign?.id, slug);
@@ -28,6 +31,7 @@ export const CampaignDetailPage = () => {
   const instUpload = useUploadFile(campaign?.id, slug, 'instruction');
   const regRemove = useRemoveFile(campaign?.id, slug, 'regulation');
   const instRemove = useRemoveFile(campaign?.id, slug, 'instruction');
+  const [editOpen, setEditOpen] = useState(false);
 
   const crumb = (
     <>
@@ -99,6 +103,10 @@ export const CampaignDetailPage = () => {
               <span className="font-mono text-xs text-muted-foreground">{campaign.slug}</span>
             </div>
           </div>
+          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+            <Pencil className="mr-1.5 h-3.5 w-3.5" />
+            Editar metadados
+          </Button>
         </div>
 
         {/* Metadata grid */}
@@ -173,6 +181,15 @@ export const CampaignDetailPage = () => {
           </div>
         </section>
       </div>
+
+      <CampaignFormSheet
+        mode={editOpen ? { kind: 'edit', campaign: campaign as unknown as CampaignSummary } : null}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        onCreated={(newSlug) => {
+          if (newSlug !== campaign.slug) navigate(`/campanhas/${newSlug}`, { replace: true });
+        }}
+      />
     </AppShell>
   );
 };

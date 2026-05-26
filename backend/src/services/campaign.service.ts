@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import {
   type CampaignSummary,
   type Campaign,
+  type CreateCampaignBody,
   type ListCampaignsQuery,
   type ListCampaignsResponse,
   type UpdateCampaignBody,
@@ -86,6 +87,18 @@ export const findCampaign = async (identifier: string): Promise<Campaign> => {
   return toDetail(c);
 };
 
+export const createCampaign = async (body: CreateCampaignBody): Promise<Campaign> => {
+  try {
+    const created = await prisma.campaign.create({ data: body });
+    return toDetail(created);
+  } catch (e) {
+    if (e instanceof Error && 'code' in e && (e as { code: string }).code === 'P2002') {
+      throw slugConflict(body.slug);
+    }
+    throw e;
+  }
+};
+
 export const updateCampaign = async (id: string, body: UpdateCampaignBody): Promise<Campaign> => {
   const existing = await prisma.campaign.findFirst({ where: { id, deletedAt: null } });
   if (!existing) throw notFound('Campanha', id);
@@ -98,7 +111,7 @@ export const updateCampaign = async (id: string, body: UpdateCampaignBody): Prom
     return toDetail(updated);
   } catch (e) {
     if (e instanceof Error && 'code' in e && (e as { code: string }).code === 'P2002') {
-      throw slugConflict(body.name ?? '');
+      throw slugConflict(body.slug ?? '');
     }
     throw e;
   }

@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { ListCampaignsQuerySchema, UpdateCampaignBodySchema } from 'shared';
+import {
+  CreateCampaignBodySchema,
+  ListCampaignsQuerySchema,
+  UpdateCampaignBodySchema,
+} from 'shared';
 import * as service from '../services/campaign.service.js';
 import * as files from '../services/file.service.js';
 import { pdfUpload, handleMulterError } from '../middlewares/upload.js';
@@ -13,6 +17,14 @@ campaignsRouter.get('/', readLimiter, async (req, res, next) => {
     const query = ListCampaignsQuerySchema.parse(req.query);
     const result = await service.listCampaigns(query);
     res.json(result);
+  } catch (e) { next(e); }
+});
+
+campaignsRouter.post('/', writeLimiter, async (req, res, next) => {
+  try {
+    const body = CreateCampaignBodySchema.parse(req.body);
+    const created = await service.createCampaign(body);
+    res.status(201).json(created);
   } catch (e) { next(e); }
 });
 
