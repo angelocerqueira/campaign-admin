@@ -11,7 +11,7 @@ export const seedOne = async (overrides: Partial<{
       name: overrides.name ?? `Test Campaign ${Date.now()}`,
       slug: overrides.slug ?? `test-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       status: overrides.status ?? 'DRAFT',
-      regulationDescription: 'Descrição de teste',
+      regulationDescription: 'Descrição de teste para fixture (>= 20 chars).',
     },
   });
 };

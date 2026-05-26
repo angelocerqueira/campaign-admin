@@ -59,7 +59,7 @@ describe('Campaigns API', () => {
           name: 'Campanha de Teste',
           slug,
           status: 'DRAFT',
-          regulationDescription: 'Descrição válida.',
+          regulationDescription: 'Descrição válida com pelo menos 20 caracteres.',
         });
       expect(res.status).toBe(201);
       expect(res.body.slug).toBe(slug);
@@ -74,7 +74,7 @@ describe('Campaigns API', () => {
           name: 'Outra',
           slug: first.slug,
           status: 'DRAFT',
-          regulationDescription: 'qualquer',
+          regulationDescription: 'Descrição qualquer com 20+ caracteres.',
         });
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('SLUG_CONFLICT');
@@ -87,7 +87,7 @@ describe('Campaigns API', () => {
           name: 'Teste teste',
           slug: 'Slug Inválido Com Espaço',
           status: 'DRAFT',
-          regulationDescription: 'desc',
+          regulationDescription: 'Descrição com pelo menos 20 caracteres.',
         });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_ERROR');
@@ -98,11 +98,22 @@ describe('Campaigns API', () => {
   describe('PATCH /api/campaigns/:id', () => {
     it('updates description', async () => {
       const created = await seedOne();
+      const updated = 'Descrição atualizada com mais de 20 caracteres.';
       const res = await authed(app)
         .patch(`/api/campaigns/${created.id}`)
-        .send({ regulationDescription: 'updated' });
+        .send({ regulationDescription: updated });
       expect(res.status).toBe(200);
-      expect(res.body.regulationDescription).toBe('updated');
+      expect(res.body.regulationDescription).toBe(updated);
+    });
+
+    it('rejects description < 20 chars', async () => {
+      const created = await seedOne();
+      const res = await authed(app)
+        .patch(`/api/campaigns/${created.id}`)
+        .send({ regulationDescription: 'curta' });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.details.regulationDescription?.[0]).toMatch(/ao menos 20/);
     });
 
     it('rejects description > 3000 chars', async () => {

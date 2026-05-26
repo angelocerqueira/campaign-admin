@@ -9,7 +9,7 @@ export type CampaignStatus = z.infer<typeof CampaignStatusSchema>;
 export const CAMPAIGN_LIMITS = {
   name: { min: 3, max: 160 },
   slug: { min: 3, max: 80 },
-  description: { min: 1, max: 3000 },
+  description: { min: 20, max: 3000 },
   search: { max: 120 },
   pageSize: { min: 1, max: 100, default: 20 },
 } as const;
@@ -30,7 +30,7 @@ const SlugSchema = z
 
 const DescriptionSchema = z
   .string({ required_error: 'Descrição é obrigatória' })
-  .min(CAMPAIGN_LIMITS.description.min, 'Descrição é obrigatória')
+  .min(CAMPAIGN_LIMITS.description.min, `Descrição deve ter ao menos ${CAMPAIGN_LIMITS.description.min} caracteres`)
   .max(CAMPAIGN_LIMITS.description.max, `Descrição deve ter no máximo ${CAMPAIGN_LIMITS.description.max} caracteres`);
 
 export const CampaignSchema = z.object({
