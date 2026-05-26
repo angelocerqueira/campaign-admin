@@ -35,6 +35,8 @@ export const attachUser: RequestHandler = (req, _res, next) => {
 
 export const requireAuth: RequestHandler = (req, _res, next) => {
   if (!env.REQUIRE_AUTH) return next();
-  if (!req.user || req.user.id === DEMO_USER.id) return next(unauthorized());
+  // Quando REQUIRE_AUTH=true, attachUser não injeta Demo · só popula req.user
+  // se o token JWT decodou. Logo, presença de req.user = token válido.
+  if (!req.user) return next(unauthorized());
   next();
 };
