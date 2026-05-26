@@ -8,6 +8,7 @@ export const ErrorCodeSchema = z.enum([
   'FILE_TOO_LARGE',
   'INVALID_MIME_TYPE',
   'RATE_LIMITED',
+  'UNAUTHORIZED',
   'INTERNAL_ERROR',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

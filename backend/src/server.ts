@@ -6,7 +6,9 @@ import path from 'node:path';
 import { env } from './env.js';
 import { logger } from './lib/logger.js';
 import { errorHandler } from './middlewares/error-handler.js';
+import { attachUser, requireAuth } from './middlewares/auth.js';
 import { campaignsRouter } from './routes/campaigns.js';
+import { authRouter } from './routes/auth.js';
 
 declare global {
   namespace Express {
@@ -33,7 +35,9 @@ app.use('/files', express.static(path.resolve('uploads'), {
   setHeaders: (res) => { res.setHeader('Content-Type', 'application/pdf'); },
 }));
 
-app.use('/api/campaigns', campaignsRouter);
+app.use('/api', attachUser);
+app.use('/api/auth', authRouter);
+app.use('/api/campaigns', requireAuth, campaignsRouter);
 
 app.use(errorHandler);
 

@@ -26,3 +26,6 @@ export const invalidMime = (received: string) =>
 
 export const fileTooLarge = (limitMB: number) =>
   new AppError(413, 'FILE_TOO_LARGE', `Arquivo excede ${limitMB} MB`);
+
+export const unauthorized = (message = 'Autenticação necessária') =>
+  new AppError(401, 'UNAUTHORIZED', message);
