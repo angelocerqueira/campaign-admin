@@ -102,7 +102,7 @@ const Palette = ({ onClose }: { onClose: () => void }) => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Buscar campanhas por nome ou slug…"
+            placeholder="Buscar por nome, slug ou id…"
             className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
           />
           <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">

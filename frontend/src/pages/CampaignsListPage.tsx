@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { CampaignStatus } from 'shared';
+import type { CampaignStatus, CampaignSummary } from 'shared';
 import { AppShell } from '@/components/AppShell';
 import { CampaignFilters } from '@/components/CampaignFilters';
 import { CampaignTable } from '@/components/CampaignTable';
+import { CampaignQuickEditSheet } from '@/components/CampaignQuickEditSheet';
 import { Pagination } from '@/components/Pagination';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
@@ -15,6 +16,7 @@ export const CampaignsListPage = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statuses, setStatuses] = useState<CampaignStatus[]>([]);
+  const [editing, setEditing] = useState<CampaignSummary | null>(null);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useCampaigns({
     page, pageSize: PAGE_SIZE, search, statuses,
@@ -58,7 +60,7 @@ export const CampaignsListPage = () => {
       )}
       {data && data.data.length > 0 && (
         <>
-          <CampaignTable items={data.data} />
+          <CampaignTable items={data.data} onQuickEdit={setEditing} />
           <Pagination
             page={data.pagination.page}
             totalPages={data.pagination.totalPages}
@@ -69,6 +71,12 @@ export const CampaignsListPage = () => {
           {isFetching && <div className="mt-2 text-[11px] text-muted-foreground">Atualizando…</div>}
         </>
       )}
+
+      <CampaignQuickEditSheet
+        campaign={editing}
+        open={!!editing}
+        onOpenChange={(o) => !o && setEditing(null)}
+      />
     </AppShell>
   );
 };

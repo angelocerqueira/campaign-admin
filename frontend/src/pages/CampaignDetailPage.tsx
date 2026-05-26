@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Clock, ChevronRight, Copy, Check, Calendar } from 'lucide-react';
+import {
+  Clock, ChevronRight, Copy, Check, Calendar, FileText, ArrowLeft,
+} from 'lucide-react';
+import type { CampaignStatus } from 'shared';
 import { AppShell } from '@/components/AppShell';
-import { StatusBadge } from '@/components/StatusBadge';
 import { DescriptionEditor } from '@/components/DescriptionEditor';
 import { PdfUploadCard } from '@/components/PdfUploadCard';
+import { StatusPicker } from '@/components/StatusPicker';
 import { ErrorState } from '@/components/states/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCampaign } from '@/hooks/useCampaign';
@@ -13,7 +16,8 @@ import { useUpdateCampaign } from '@/hooks/useUpdateCampaign';
 import { useUploadFile } from '@/hooks/useUploadFile';
 import { useRemoveFile } from '@/hooks/useRemoveFile';
 import { ApiError } from '@/lib/api';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatRelative } from '@/lib/format';
+import { cn } from '@/lib/utils';
 
 export const CampaignDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -29,7 +33,7 @@ export const CampaignDetailPage = () => {
     <>
       <Link to="/campanhas" className="text-muted-foreground hover:text-foreground">Campanhas</Link>
       <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
-      <span className="font-medium">{campaign?.name ?? slug}</span>
+      <span className="truncate font-medium">{campaign?.name ?? slug}</span>
     </>
   );
 
@@ -63,33 +67,88 @@ export const CampaignDetailPage = () => {
     );
   }
 
+  const onStatusChange = (status: CampaignStatus) =>
+    updateMut.mutate({ status });
+
+  const attached =
+    (campaign.regulationFileUrl ? 1 : 0) + (campaign.instructionFileUrl ? 1 : 0);
+
   return (
     <AppShell crumb={crumb}>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b pb-5">
-        <div className="min-w-0">
-          <h1 className="text-xl font-semibold tracking-tight">{campaign.name}</h1>
-          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-            <StatusBadge status={campaign.status} />
-            <Tag label="slug">{campaign.slug}</Tag>
-            <CopyableId id={campaign.id} />
-            <Tag><Calendar className="mr-1 h-3 w-3" />criada {formatDate(campaign.createdAt)}</Tag>
-            <Tag><Clock className="mr-1 h-3 w-3" />atualizada {formatDate(campaign.updatedAt)}</Tag>
+      {/* Back link compacto */}
+      <Link
+        to="/campanhas"
+        className="mb-4 inline-flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-3 w-3" />
+        Voltar para campanhas
+      </Link>
+
+      {/* Header */}
+      <div className="mb-6 border-b pb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}</h1>
+            <div className="mt-2 flex items-center gap-2">
+              <StatusPicker
+                value={campaign.status}
+                onChange={onStatusChange}
+                isPending={updateMut.isPending && updateMut.variables?.status !== undefined}
+              />
+              <span className="text-xs text-muted-foreground">·</span>
+              <span className="font-mono text-xs text-muted-foreground">{campaign.slug}</span>
+            </div>
           </div>
         </div>
+
+        {/* Metadata grid */}
+        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
+          <MetaRow icon={Calendar} label="Criada em">
+            <time dateTime={campaign.createdAt} className="font-mono tabular-nums">
+              {formatDate(campaign.createdAt)}
+            </time>
+          </MetaRow>
+          <MetaRow icon={Clock} label="Última atualização">
+            <time dateTime={campaign.updatedAt} className="font-mono tabular-nums">
+              {formatDate(campaign.updatedAt)}
+            </time>
+            <span className="ml-1.5 text-[11px] text-muted-foreground">
+              ({formatRelative(campaign.updatedAt)})
+            </span>
+          </MetaRow>
+          <MetaRow icon={Copy} label="ID (para suporte)" iconClassName="cursor-default">
+            <CopyableId id={campaign.id} />
+          </MetaRow>
+        </dl>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
-        <DescriptionEditor
-          initialValue={campaign.regulationDescription}
-          onSave={(v) => updateMut.mutate({ regulationDescription: v })}
-          isSaving={updateMut.isPending}
-        />
+      {/* Content grid */}
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[1fr_380px]">
+        {/* Description */}
+        <section>
+          <SectionHeader index="01" title="Descrição do regulamento" hint="obrigatório · max 3000" />
+          <DescriptionEditor
+            initialValue={campaign.regulationDescription}
+            onSave={(v) => updateMut.mutate({ regulationDescription: v })}
+            isSaving={updateMut.isPending && updateMut.variables?.regulationDescription !== undefined}
+          />
+        </section>
 
-        <div>
-          <div className="mb-4 flex items-baseline justify-between border-b pb-2">
-            <h3 className="text-[13px] font-semibold">Documentos (PDF)</h3>
-            <span className="font-mono text-[11.5px] text-muted-foreground">2 arquivos</span>
-          </div>
+        {/* Documents */}
+        <section>
+          <SectionHeader
+            index="02"
+            title="Documentos"
+            hint={
+              <span className="inline-flex items-center gap-1.5">
+                <FileText className="h-3 w-3" />
+                <span>
+                  <span className="font-semibold tabular-nums text-foreground">{attached}</span>
+                  <span className="text-muted-foreground"> / 2 anexados</span>
+                </span>
+              </span>
+            }
+          />
           <div className="space-y-3">
             <PdfUploadCard
               label="Regulamento"
@@ -112,17 +171,43 @@ export const CampaignDetailPage = () => {
               onRemove={() => instRemove.mutate()}
             />
           </div>
-        </div>
+        </section>
       </div>
     </AppShell>
   );
 };
 
-const Tag = ({ label, children }: { label?: string; children: React.ReactNode }) => (
-  <span className="inline-flex items-center gap-1 rounded border bg-muted/30 px-1.5 py-0.5 font-mono text-[11.5px] text-muted-foreground">
-    {label && <span className="text-muted-foreground/60">{label}</span>}
-    {children}
-  </span>
+const SectionHeader = ({
+  index, title, hint,
+}: { index: string; title: string; hint: React.ReactNode }) => (
+  <div className="mb-3 flex items-baseline justify-between border-b pb-2.5">
+    <div className="flex items-baseline gap-2.5">
+      <span className="font-mono text-[10.5px] font-semibold tracking-wider text-muted-foreground/60">
+        {index}
+      </span>
+      <h2 className="text-[13.5px] font-semibold tracking-tight">{title}</h2>
+    </div>
+    <div className="text-[11.5px] text-muted-foreground">{hint}</div>
+  </div>
+);
+
+const MetaRow = ({
+  icon: Icon, label, iconClassName, children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  iconClassName?: string;
+  children: React.ReactNode;
+}) => (
+  <div className="flex items-center gap-2.5">
+    <Icon className={cn('h-3.5 w-3.5 flex-shrink-0 text-muted-foreground/70', iconClassName)} />
+    <div className="min-w-0 flex-1">
+      <dt className="text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground/70">
+        {label}
+      </dt>
+      <dd className="mt-0.5 truncate text-[12px] text-foreground">{children}</dd>
+    </div>
+  </div>
 );
 
 const CopyableId = ({ id }: { id: string }) => {
@@ -141,11 +226,10 @@ const CopyableId = ({ id }: { id: string }) => {
     <button
       onClick={handleCopy}
       title={`Copiar id: ${id}`}
-      className="inline-flex items-center gap-1 rounded border bg-muted/30 px-1.5 py-0.5 font-mono text-[11.5px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+      className="inline-flex items-center gap-1.5 rounded font-mono text-[12px] text-muted-foreground transition-colors hover:text-foreground"
     >
-      <span className="text-muted-foreground/60">id</span>
-      <span>{id.slice(0, 8)}…{id.slice(-4)}</span>
-      {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
+      <span className="truncate">{id.slice(0, 8)}…{id.slice(-4)}</span>
+      {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3 opacity-60" />}
     </button>
   );
 };

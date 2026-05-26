@@ -31,10 +31,13 @@ export const listCampaigns = async (q: ListCampaignsQuery): Promise<ListCampaign
 
   if (q.status && q.status.length > 0) where.status = { in: q.status };
   if (q.search) {
-    where.OR = [
-      { name: { contains: q.search, mode: 'insensitive' } },
-      { slug: { contains: q.search, mode: 'insensitive' } },
+    const search = q.search.trim();
+    const conds: Prisma.CampaignWhereInput[] = [
+      { name: { contains: search, mode: 'insensitive' } },
+      { slug: { contains: search, mode: 'insensitive' } },
     ];
+    if (UUID_RE.test(search)) conds.push({ id: search });
+    where.OR = conds;
   }
 
   const [field, dir] = q.sort.split(':') as ['updatedAt' | 'name', 'asc' | 'desc'];
