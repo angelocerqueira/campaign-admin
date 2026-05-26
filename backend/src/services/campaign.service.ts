@@ -116,3 +116,18 @@ export const updateFileUrl = async (
   });
   return { fileUrl: url, updatedAt: updated.updatedAt.toISOString(), previousUrl };
 };
+
+export const clearFileUrl = async (
+  id: string,
+  field: 'regulationFileUrl' | 'instructionFileUrl'
+): Promise<{ updatedAt: string; previousUrl: string | null }> => {
+  const existing = await prisma.campaign.findFirst({ where: { id, deletedAt: null } });
+  if (!existing) throw notFound('Campanha', id);
+
+  const previousUrl = existing[field];
+  const updated = await prisma.campaign.update({
+    where: { id },
+    data: { [field]: null },
+  });
+  return { updatedAt: updated.updatedAt.toISOString(), previousUrl };
+};

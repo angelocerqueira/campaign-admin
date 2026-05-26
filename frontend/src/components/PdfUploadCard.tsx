@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react';
-import { Upload, FileText, ExternalLink, Replace } from 'lucide-react';
+import { Upload, FileText, ExternalLink, Replace, Trash2, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/format';
 import { api } from '@/lib/api';
 
 export const PdfUploadCard = ({
-  label, fileUrl, updatedAt, isUploading, progress, onUpload,
+  label, fileUrl, updatedAt, isUploading, progress, isRemoving, onUpload, onRemove,
 }: {
   label: 'Regulamento' | 'Instruções';
   fileUrl: string | null;
   updatedAt?: string;
   isUploading: boolean;
   progress: number;
+  isRemoving: boolean;
   onUpload: (file: File) => void;
+  onRemove: () => void;
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -79,11 +81,34 @@ export const PdfUploadCard = ({
             {updatedAt && <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">{formatDate(updatedAt)}</div>}
           </div>
           <div className="flex gap-0.5">
-            <a href={api.fileUrl(fileUrl)} target="_blank" rel="noreferrer" className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" title="Abrir">
+            <a
+              href={api.fileUrl(fileUrl)}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              title="Abrir"
+            >
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
-            <button onClick={() => inputRef.current?.click()} className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground" title="Substituir">
+            <button
+              onClick={() => inputRef.current?.click()}
+              disabled={isRemoving}
+              className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
+              title="Substituir"
+            >
               <Replace className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => {
+                if (window.confirm(`Remover o PDF de ${label.toLowerCase()}? Esta ação não pode ser desfeita.`)) {
+                  onRemove();
+                }
+              }}
+              disabled={isRemoving}
+              className="rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+              title="Remover"
+            >
+              {isRemoving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
             </button>
           </div>
         </div>

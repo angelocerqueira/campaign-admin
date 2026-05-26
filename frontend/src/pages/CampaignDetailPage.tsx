@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useCampaign } from '@/hooks/useCampaign';
 import { useUpdateCampaign } from '@/hooks/useUpdateCampaign';
 import { useUploadFile } from '@/hooks/useUploadFile';
+import { useRemoveFile } from '@/hooks/useRemoveFile';
 import { ApiError } from '@/lib/api';
 import { formatDate } from '@/lib/format';
 
@@ -21,6 +22,8 @@ export const CampaignDetailPage = () => {
   const updateMut = useUpdateCampaign(campaign?.id, slug);
   const regUpload = useUploadFile(campaign?.id, slug, 'regulation');
   const instUpload = useUploadFile(campaign?.id, slug, 'instruction');
+  const regRemove = useRemoveFile(campaign?.id, slug, 'regulation');
+  const instRemove = useRemoveFile(campaign?.id, slug, 'instruction');
 
   const crumb = (
     <>
@@ -94,7 +97,9 @@ export const CampaignDetailPage = () => {
               updatedAt={campaign.updatedAt}
               isUploading={regUpload.isPending}
               progress={regUpload.progress}
+              isRemoving={regRemove.isPending}
               onUpload={(file) => regUpload.mutate(file)}
+              onRemove={() => regRemove.mutate()}
             />
             <PdfUploadCard
               label="Instruções"
@@ -102,7 +107,9 @@ export const CampaignDetailPage = () => {
               updatedAt={campaign.updatedAt}
               isUploading={instUpload.isPending}
               progress={instUpload.progress}
+              isRemoving={instRemove.isPending}
               onUpload={(file) => instUpload.mutate(file)}
+              onRemove={() => instRemove.mutate()}
             />
           </div>
         </div>

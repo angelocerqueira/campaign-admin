@@ -49,3 +49,15 @@ const uploadEndpoint = (field: 'regulationFileUrl' | 'instructionFileUrl') =>
 
 campaignsRouter.post('/:id/regulation', uploadLimiter, uploadEndpoint('regulationFileUrl'));
 campaignsRouter.post('/:id/instruction', uploadLimiter, uploadEndpoint('instructionFileUrl'));
+
+const deleteFileEndpoint = (field: 'regulationFileUrl' | 'instructionFileUrl') =>
+  async (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
+    try {
+      const result = await service.clearFileUrl(req.params.id, field);
+      await files.deletePdfByUrl(result.previousUrl);
+      res.json({ updatedAt: result.updatedAt });
+    } catch (e) { next(e); }
+  };
+
+campaignsRouter.delete('/:id/regulation', writeLimiter, deleteFileEndpoint('regulationFileUrl'));
+campaignsRouter.delete('/:id/instruction', writeLimiter, deleteFileEndpoint('instructionFileUrl'));
