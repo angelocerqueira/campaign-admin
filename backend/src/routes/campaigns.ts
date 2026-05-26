@@ -1,7 +1,10 @@
 import { Router } from 'express';
-import { ListCampaignsQuerySchema } from 'shared';
+import { ListCampaignsQuerySchema, UpdateCampaignBodySchema } from 'shared';
 import * as service from '../services/campaign.service.js';
-import { readLimiter } from '../middlewares/rate-limit.js';
+import * as files from '../services/file.service.js';
+import { pdfUpload, handleMulterError } from '../middlewares/upload.js';
+import { readLimiter, writeLimiter, uploadLimiter } from '../middlewares/rate-limit.js';
+import { AppError } from '../lib/errors.js';
 
 export const campaignsRouter = Router();
 
@@ -19,3 +22,30 @@ campaignsRouter.get('/:identifier', readLimiter, async (req, res, next) => {
     res.json(result);
   } catch (e) { next(e); }
 });
+
+campaignsRouter.patch('/:id', writeLimiter, async (req, res, next) => {
+  try {
+    const body = UpdateCampaignBodySchema.parse(req.body);
+    const result = await service.updateCampaign(req.params.id, body);
+    res.json(result);
+  } catch (e) { next(e); }
+});
+
+const uploadEndpoint = (field: 'regulationFileUrl' | 'instructionFileUrl') =>
+  async (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
+    pdfUpload(req, res, async (uploadErr) => {
+      if (uploadErr) return next(handleMulterError(uploadErr));
+      if (!req.file) return next(new AppError(400, 'INVALID_FILE', 'Nenhum arquivo enviado'));
+
+      try {
+        files.validatePdf(req.file.buffer, req.file.mimetype);
+        const newUrl = await files.savePdf(req.file.buffer);
+        const result = await service.updateFileUrl(req.params.id, field, newUrl);
+        await files.deletePdfByUrl(result.previousUrl);
+        res.json({ fileUrl: result.fileUrl, updatedAt: result.updatedAt });
+      } catch (e) { next(e); }
+    });
+  };
+
+campaignsRouter.post('/:id/regulation', uploadLimiter, uploadEndpoint('regulationFileUrl'));
+campaignsRouter.post('/:id/instruction', uploadLimiter, uploadEndpoint('instructionFileUrl'));
