@@ -60,25 +60,43 @@ export const api = {
     fetchJson(`${BASE}/api/campaigns/${identifier}`),
   updateCampaign: (id: string, body: UpdateCampaignBody): Promise<Campaign> =>
     fetchJson(`${BASE}/api/campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-  uploadFile: async (
+  uploadFile: (
     id: string,
     kind: 'regulation' | 'instruction',
     file: File,
+    onProgress?: (pct: number) => void,
   ): Promise<UploadResponse> => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await fetch(`${BASE}/api/campaigns/${id}/${kind}`, {
-      method: 'POST',
-      headers: { ...authHeader() },
-      body: fd,
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const fd = new FormData();
+      fd.append('file', file);
+
+      xhr.upload.addEventListener('progress', (e) => {
+        if (e.lengthComputable && onProgress) {
+          onProgress(Math.round((e.loaded / e.total) * 100));
+        }
+      });
+
+      xhr.addEventListener('load', () => {
+        const ok = xhr.status >= 200 && xhr.status < 300;
+        let body: unknown;
+        try { body = JSON.parse(xhr.responseText); } catch { body = null; }
+        if (ok) return resolve(body as UploadResponse);
+        const err = (body as ErrorResponse | null) ?? {
+          error: { code: 'INTERNAL_ERROR' as const, message: 'upload falhou' },
+        };
+        reject(new ApiError(xhr.status, err));
+      });
+
+      xhr.addEventListener('error', () =>
+        reject(new ApiError(0, { error: { code: 'INTERNAL_ERROR', message: 'erro de rede no upload' } })),
+      );
+
+      xhr.open('POST', `${BASE}/api/campaigns/${id}/${kind}`);
+      const token = tokenStore.get();
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+      xhr.send(fd);
     });
-    if (!res.ok) {
-      const body = (await res.json().catch(() => ({
-        error: { code: 'INTERNAL_ERROR', message: 'upload falhou' },
-      }))) as ErrorResponse;
-      throw new ApiError(res.status, body);
-    }
-    return res.json();
   },
   fileUrl: (relativeUrl: string) => `${BASE}${relativeUrl}`,
   getMe: (): Promise<MeResponse> => fetchJson(`${BASE}/api/auth/me`),

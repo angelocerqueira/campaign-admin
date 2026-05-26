@@ -5,12 +5,13 @@ import { formatDate } from '@/lib/format';
 import { api } from '@/lib/api';
 
 export const PdfUploadCard = ({
-  label, fileUrl, updatedAt, isUploading, onUpload,
+  label, fileUrl, updatedAt, isUploading, progress, onUpload,
 }: {
   label: 'Regulamento' | 'Instruções';
   fileUrl: string | null;
   updatedAt?: string;
   isUploading: boolean;
+  progress: number;
   onUpload: (file: File) => void;
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -29,11 +30,36 @@ export const PdfUploadCard = ({
     onUpload(file);
   };
 
+  if (isUploading) {
+    return (
+      <div className="rounded-lg border bg-background p-3">
+        <div className="mb-2.5 flex items-center justify-between px-1">
+          <div className="flex items-center gap-1.5 text-[13px] font-medium">
+            <FileText className="h-3.5 w-3.5 text-muted-foreground" />
+            {label}
+          </div>
+          <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground">enviando…</span>
+        </div>
+        <div className="rounded-md border bg-muted/20 p-3">
+          <div className="mb-2 flex items-baseline justify-between font-mono text-[11.5px]">
+            <span className="text-muted-foreground">upload em progresso</span>
+            <span className="tabular-nums font-medium text-foreground">{progress}%</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full bg-foreground transition-[width] duration-200 ease-out"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={cn(
       'rounded-lg border bg-background p-3 transition-colors',
       drag && 'border-dashed border-foreground bg-muted/30',
-      isUploading && 'opacity-60'
     )}>
       <div className="mb-2.5 flex items-center justify-between px-1">
         <div className="flex items-center gap-1.5 text-[13px] font-medium">
