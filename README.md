@@ -1,6 +1,14 @@
 # Matilha — Gestão de Campanhas Promocionais
 
+[![Node](https://img.shields.io/badge/node-20-43853d?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![pnpm](https://img.shields.io/badge/pnpm-9-f69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
+[![Postgres](https://img.shields.io/badge/postgres-16-4169e1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Tests](https://img.shields.io/badge/tests-23%20passing-16a34a)](#scripts)
+[![License](https://img.shields.io/badge/license-MIT-lightgrey)](#)
+
 Teste técnico Full Stack Pleno. Plataforma administrativa pra consultar e editar campanhas: dados textuais, status e dois anexos PDF (regulamento e instruções).
+
+**Repositório:** https://github.com/angelocerqueira/campaign-admin
 
 ## Stack
 
