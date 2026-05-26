@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { Campaign } from 'shared';
-import { api, ApiError } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
 
 export const useUploadFile = (
   id: string | undefined,
@@ -28,8 +28,7 @@ export const useUploadFile = (
       setProgress(0);
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.response.error.message : 'Falha no upload';
-      toast.error(msg);
+      toast.error(errorMessage(err, 'Falha no upload'));
       setProgress(0);
     },
   });

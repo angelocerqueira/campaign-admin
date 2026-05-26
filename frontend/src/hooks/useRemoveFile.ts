@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { Campaign } from 'shared';
-import { api, ApiError } from '@/lib/api';
+import { api, errorMessage } from '@/lib/api';
 
 export const useRemoveFile = (
   id: string | undefined,
@@ -21,8 +21,7 @@ export const useRemoveFile = (
       toast.success(`${kind === 'regulation' ? 'Regulamento' : 'Instruções'} removido`);
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.response.error.message : 'Falha ao remover';
-      toast.error(msg);
+      toast.error(errorMessage(err, 'Falha ao remover'));
     },
   });
 };

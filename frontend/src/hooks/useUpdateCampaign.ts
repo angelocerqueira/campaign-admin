@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { UpdateCampaignBody } from 'shared';
-import { api, ApiError } from '@/lib/api';
+import { api, errorMessage, isValidationError } from '@/lib/api';
 
 export const useUpdateCampaign = (id: string | undefined, slug: string | undefined) => {
   const qc = useQueryClient();
@@ -13,8 +13,10 @@ export const useUpdateCampaign = (id: string | undefined, slug: string | undefin
       toast.success('Alterações salvas');
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.response.error.message : 'Falha ao salvar';
-      toast.error(msg);
+      // Erros de validação viram inline error no input (componente lê
+      // via mutation.error). Toast genérico só pra erros não-validacionais.
+      if (isValidationError(err)) return;
+      toast.error(errorMessage(err, 'Falha ao salvar'));
     },
   });
 };

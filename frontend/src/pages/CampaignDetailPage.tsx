@@ -17,7 +17,7 @@ import { useCampaign } from '@/hooks/useCampaign';
 import { useUpdateCampaign } from '@/hooks/useUpdateCampaign';
 import { useUploadFile } from '@/hooks/useUploadFile';
 import { useRemoveFile } from '@/hooks/useRemoveFile';
-import { ApiError } from '@/lib/api';
+import { ApiError, fieldErrorOf } from '@/lib/api';
 import { formatDate, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -157,6 +157,11 @@ export const CampaignDetailPage = () => {
             initialValue={campaign.regulationDescription}
             onSave={(v) => updateMut.mutate({ regulationDescription: v })}
             isSaving={updateMut.isPending && updateMut.variables?.regulationDescription !== undefined}
+            serverError={
+              updateMut.variables?.regulationDescription !== undefined
+                ? fieldErrorOf(updateMut.error, 'regulationDescription')
+                : null
+            }
           />
         </div>
       )}

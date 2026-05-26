@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import type { CreateCampaignBody, Campaign } from 'shared';
-import { api, ApiError } from '@/lib/api';
+import { api, errorMessage, isValidationError } from '@/lib/api';
 
 export const useCreateCampaign = (onCreated?: (c: Campaign) => void) => {
   const qc = useQueryClient();
@@ -14,8 +14,9 @@ export const useCreateCampaign = (onCreated?: (c: Campaign) => void) => {
       onCreated?.(created);
     },
     onError: (err) => {
-      const msg = err instanceof ApiError ? err.response.error.message : 'Falha ao criar';
-      toast.error(msg);
+      // Validação inline no form sheet · toast só pra demais erros (ex: 409 slug conflict)
+      if (isValidationError(err)) return;
+      toast.error(errorMessage(err, 'Falha ao criar'));
     },
   });
 };

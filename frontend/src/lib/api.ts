@@ -28,6 +28,40 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Extrai a mensagem mais específica disponível de um erro do servidor.
+ * Pra VALIDATION_ERROR, prefere a primeira mensagem dos `details` (ex:
+ * "Descrição deve ter ao menos 20 caracteres") em vez do genérico
+ * "Dados inválidos".
+ */
+export const errorMessage = (err: unknown, fallback: string): string => {
+  if (!(err instanceof ApiError)) return fallback;
+  const { message, details } = err.response.error;
+  if (details) {
+    if (Array.isArray(details) && typeof details[0] === 'string') return details[0];
+    if (typeof details === 'object') {
+      for (const value of Object.values(details as Record<string, unknown>)) {
+        if (Array.isArray(value) && typeof value[0] === 'string') return value[0];
+      }
+    }
+  }
+  return message;
+};
+
+/** Retorna o campo + mensagem do primeiro fieldError (pra mostrar inline). */
+export const fieldErrorOf = (err: unknown, field: string): string | null => {
+  if (!(err instanceof ApiError)) return null;
+  if (err.response.error.code !== 'VALIDATION_ERROR') return null;
+  const details = err.response.error.details;
+  if (!details || typeof details !== 'object' || Array.isArray(details)) return null;
+  const value = (details as Record<string, unknown>)[field];
+  if (Array.isArray(value) && typeof value[0] === 'string') return value[0];
+  return null;
+};
+
+export const isValidationError = (err: unknown): boolean =>
+  err instanceof ApiError && err.response.error.code === 'VALIDATION_ERROR';
+
 const authHeader = (): Record<string, string> => {
   const t = tokenStore.get();
   return t ? { Authorization: `Bearer ${t}` } : {};
