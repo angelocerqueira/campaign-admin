@@ -37,15 +37,18 @@ app.use('/api/campaigns', campaignsRouter);
 
 app.use(errorHandler);
 
-const server = app.listen(env.API_PORT, () => {
-  logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'API listening');
-});
+let server: ReturnType<typeof app.listen> | null = null;
+if (env.NODE_ENV !== 'test') {
+  server = app.listen(env.API_PORT, () => {
+    logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'API listening');
+  });
 
-const shutdown = () => {
-  logger.info('shutting down');
-  server.close(() => process.exit(0));
-};
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+  const shutdown = () => {
+    logger.info('shutting down');
+    server?.close(() => process.exit(0));
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
 
 export { app };
