@@ -1,1 +1,103 @@
-export const CampaignDetailPage = () => <div className="p-8">Detalhe (placeholder)</div>;
+import { useParams, Link } from 'react-router-dom';
+import { Clock, ChevronRight } from 'lucide-react';
+import { AppShell } from '@/components/AppShell';
+import { StatusBadge } from '@/components/StatusBadge';
+import { DescriptionEditor } from '@/components/DescriptionEditor';
+import { PdfUploadCard } from '@/components/PdfUploadCard';
+import { ErrorState } from '@/components/states/ErrorState';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCampaign } from '@/hooks/useCampaign';
+import { useUpdateCampaign } from '@/hooks/useUpdateCampaign';
+import { useUploadFile } from '@/hooks/useUploadFile';
+import { formatDate } from '@/lib/format';
+
+export const CampaignDetailPage = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const { data: campaign, isLoading, isError, error, refetch } = useCampaign(slug);
+
+  const updateMut = useUpdateCampaign(campaign?.id, slug);
+  const regUpload = useUploadFile(campaign?.id, slug, 'regulation');
+  const instUpload = useUploadFile(campaign?.id, slug, 'instruction');
+
+  const crumb = (
+    <>
+      <Link to="/campanhas" className="text-muted-foreground hover:text-foreground">Campanhas</Link>
+      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
+      <span className="font-medium">{campaign?.name ?? slug}</span>
+    </>
+  );
+
+  if (isLoading) {
+    return (
+      <AppShell crumb={crumb}>
+        <div className="space-y-4">
+          <Skeleton className="h-9 w-2/3" />
+          <Skeleton className="h-6 w-1/2" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (isError || !campaign) {
+    return (
+      <AppShell crumb={crumb}>
+        <ErrorState message={(error as Error)?.message ?? 'Campanha não encontrada'} onRetry={() => refetch()} />
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell crumb={crumb}>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b pb-5">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">{campaign.name}</h1>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+            <StatusBadge status={campaign.status} />
+            <Tag label="slug">{campaign.slug}</Tag>
+            <Tag label="id">{campaign.id.slice(0, 8)}…</Tag>
+            <Tag><Clock className="mr-1 h-3 w-3" />atualizada {formatDate(campaign.updatedAt)}</Tag>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+        <DescriptionEditor
+          initialValue={campaign.regulationDescription}
+          onSave={(v) => updateMut.mutate({ regulationDescription: v })}
+          isSaving={updateMut.isPending}
+        />
+
+        <div>
+          <div className="mb-4 flex items-baseline justify-between border-b pb-2">
+            <h3 className="text-[13px] font-semibold">Documentos (PDF)</h3>
+            <span className="font-mono text-[11.5px] text-muted-foreground">2 arquivos</span>
+          </div>
+          <div className="space-y-3">
+            <PdfUploadCard
+              label="Regulamento"
+              fileUrl={campaign.regulationFileUrl}
+              updatedAt={campaign.updatedAt}
+              isUploading={regUpload.isPending}
+              onUpload={(file) => regUpload.mutate(file)}
+            />
+            <PdfUploadCard
+              label="Instruções"
+              fileUrl={campaign.instructionFileUrl}
+              updatedAt={campaign.updatedAt}
+              isUploading={instUpload.isPending}
+              onUpload={(file) => instUpload.mutate(file)}
+            />
+          </div>
+        </div>
+      </div>
+    </AppShell>
+  );
+};
+
+const Tag = ({ label, children }: { label?: string; children: React.ReactNode }) => (
+  <span className="inline-flex items-center gap-1 rounded border bg-muted/30 px-1.5 py-0.5 font-mono text-[11.5px] text-muted-foreground">
+    {label && <span className="text-muted-foreground/60">{label}</span>}
+    {children}
+  </span>
+);
