@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Clock, ChevronRight, Copy, Check, Calendar, FileText, ArrowLeft, Pencil,
+  Clock, ChevronRight, Copy, Check, Calendar, FileText, ArrowLeft, Pencil, AlignLeft,
 } from 'lucide-react';
 import type { CampaignStatus, CampaignSummary } from 'shared';
 import { AppShell } from '@/components/AppShell';
@@ -21,6 +21,8 @@ import { ApiError } from '@/lib/api';
 import { formatDate, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+type Tab = 'descricao' | 'anexos';
+
 export const CampaignDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -32,6 +34,7 @@ export const CampaignDetailPage = () => {
   const regRemove = useRemoveFile(campaign?.id, slug, 'regulation');
   const instRemove = useRemoveFile(campaign?.id, slug, 'instruction');
   const [editOpen, setEditOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>('descricao');
 
   const crumb = (
     <>
@@ -79,7 +82,7 @@ export const CampaignDetailPage = () => {
 
   return (
     <AppShell crumb={crumb}>
-      {/* Back link compacto */}
+      {/* Back link */}
       <Link
         to="/campanhas"
         className="mb-4 inline-flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground"
@@ -130,57 +133,58 @@ export const CampaignDetailPage = () => {
         </dl>
       </div>
 
-      {/* Content grid */}
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[1fr_380px]">
-        {/* Description */}
-        <section>
-          <SectionHeader index="01" title="Descrição do regulamento" hint="obrigatório · max 3000" />
+      {/* Tabs */}
+      <div role="tablist" className="mb-5 flex items-center gap-1 border-b">
+        <TabButton
+          icon={AlignLeft}
+          label="Descrição"
+          active={tab === 'descricao'}
+          onClick={() => setTab('descricao')}
+        />
+        <TabButton
+          icon={FileText}
+          label="Anexos"
+          active={tab === 'anexos'}
+          onClick={() => setTab('anexos')}
+          badge={`${attached}/2`}
+        />
+      </div>
+
+      {/* Tab content */}
+      {tab === 'descricao' && (
+        <div className="mx-auto max-w-3xl">
           <DescriptionEditor
             initialValue={campaign.regulationDescription}
             onSave={(v) => updateMut.mutate({ regulationDescription: v })}
             isSaving={updateMut.isPending && updateMut.variables?.regulationDescription !== undefined}
           />
-        </section>
+        </div>
+      )}
 
-        {/* Documents */}
-        <section>
-          <SectionHeader
-            index="02"
-            title="Documentos"
-            hint={
-              <span className="inline-flex items-center gap-1.5">
-                <FileText className="h-3 w-3" />
-                <span>
-                  <span className="font-semibold tabular-nums text-foreground">{attached}</span>
-                  <span className="text-muted-foreground"> / 2 anexados</span>
-                </span>
-              </span>
-            }
+      {tab === 'anexos' && (
+        <div className="mx-auto grid max-w-3xl gap-3">
+          <PdfUploadCard
+            label="Regulamento"
+            fileUrl={campaign.regulationFileUrl}
+            updatedAt={campaign.updatedAt}
+            isUploading={regUpload.isPending}
+            progress={regUpload.progress}
+            isRemoving={regRemove.isPending}
+            onUpload={(file) => regUpload.mutate(file)}
+            onRemove={() => regRemove.mutate()}
           />
-          <div className="space-y-3">
-            <PdfUploadCard
-              label="Regulamento"
-              fileUrl={campaign.regulationFileUrl}
-              updatedAt={campaign.updatedAt}
-              isUploading={regUpload.isPending}
-              progress={regUpload.progress}
-              isRemoving={regRemove.isPending}
-              onUpload={(file) => regUpload.mutate(file)}
-              onRemove={() => regRemove.mutate()}
-            />
-            <PdfUploadCard
-              label="Instruções"
-              fileUrl={campaign.instructionFileUrl}
-              updatedAt={campaign.updatedAt}
-              isUploading={instUpload.isPending}
-              progress={instUpload.progress}
-              isRemoving={instRemove.isPending}
-              onUpload={(file) => instUpload.mutate(file)}
-              onRemove={() => instRemove.mutate()}
-            />
-          </div>
-        </section>
-      </div>
+          <PdfUploadCard
+            label="Instruções"
+            fileUrl={campaign.instructionFileUrl}
+            updatedAt={campaign.updatedAt}
+            isUploading={instUpload.isPending}
+            progress={instUpload.progress}
+            isRemoving={instRemove.isPending}
+            onUpload={(file) => instUpload.mutate(file)}
+            onRemove={() => instRemove.mutate()}
+          />
+        </div>
+      )}
 
       <CampaignFormSheet
         mode={editOpen ? { kind: 'edit', campaign: campaign as unknown as CampaignSummary } : null}
@@ -194,18 +198,44 @@ export const CampaignDetailPage = () => {
   );
 };
 
-const SectionHeader = ({
-  index, title, hint,
-}: { index: string; title: string; hint: React.ReactNode }) => (
-  <div className="mb-3 flex items-baseline justify-between border-b pb-2.5">
-    <div className="flex items-baseline gap-2.5">
-      <span className="font-mono text-[10.5px] font-semibold tracking-wider text-muted-foreground/60">
-        {index}
+const TabButton = ({
+  icon: Icon, label, active, onClick, badge,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  badge?: string;
+}) => (
+  <button
+    role="tab"
+    aria-selected={active}
+    onClick={onClick}
+    className={cn(
+      'group relative inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium transition-colors',
+      active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+    )}
+  >
+    <Icon className="h-3.5 w-3.5" />
+    {label}
+    {badge && (
+      <span
+        className={cn(
+          'rounded px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums',
+          active ? 'bg-muted text-foreground' : 'bg-muted/40 text-muted-foreground',
+        )}
+      >
+        {badge}
       </span>
-      <h2 className="text-[13.5px] font-semibold tracking-tight">{title}</h2>
-    </div>
-    <div className="text-[11.5px] text-muted-foreground">{hint}</div>
-  </div>
+    )}
+    <span
+      aria-hidden
+      className={cn(
+        'absolute inset-x-0 -bottom-px h-[2px] transition-opacity',
+        active ? 'bg-foreground opacity-100' : 'opacity-0',
+      )}
+    />
+  </button>
 );
 
 const MetaRow = ({
