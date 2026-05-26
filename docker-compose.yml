@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: matilha-db
+    environment:
+      POSTGRES_USER: matilha
+      POSTGRES_PASSWORD: matilha_dev
+      POSTGRES_DB: matilha
+    ports:
+      - "5432:5432"
+    volumes:
+      - matilha-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matilha -d matilha"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  matilha-pgdata:
