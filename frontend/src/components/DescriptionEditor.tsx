@@ -19,10 +19,6 @@ export const DescriptionEditor = ({
 
   return (
     <div>
-      <div className="mb-2.5 flex items-baseline justify-between border-b pb-2">
-        <h3 className="text-[13px] font-semibold">Descrição do regulamento</h3>
-        <span className="font-mono text-[11.5px] text-muted-foreground">obrigatório · max 3000</span>
-      </div>
       <Textarea
         className="min-h-[240px] resize-y font-sans text-[13.5px] leading-relaxed"
         value={value}

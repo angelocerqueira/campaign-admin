@@ -6,16 +6,22 @@ import { StatusBadge } from './StatusBadge';
 import { formatDate, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-export const CampaignTable = ({
-  items,
-  onQuickEdit,
-}: {
+interface Props {
   items: CampaignSummary[];
   onQuickEdit: (item: CampaignSummary) => void;
-}) => {
+}
+
+export const CampaignTable = (props: Props) => (
+  <>
+    <DesktopTable {...props} />
+    <MobileCards {...props} />
+  </>
+);
+
+const DesktopTable = ({ items, onQuickEdit }: Props) => {
   const navigate = useNavigate();
   return (
-    <div className="overflow-hidden rounded-lg border bg-background">
+    <div className="hidden overflow-hidden rounded-lg border bg-background md:block">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/30">
@@ -78,6 +84,50 @@ export const CampaignTable = ({
           ))}
         </TableBody>
       </Table>
+    </div>
+  );
+};
+
+const MobileCards = ({ items, onQuickEdit }: Props) => {
+  const navigate = useNavigate();
+  return (
+    <div className="flex flex-col gap-2 md:hidden">
+      {items.map((c) => (
+        <div
+          key={c.id}
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate(`/campanhas/${c.slug}`)}
+          onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/campanhas/${c.slug}`); }}
+          className="cursor-pointer rounded-lg border bg-background p-3 active:bg-muted/30"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <div className="text-[14px] font-medium leading-tight">{c.name}</div>
+              <div className="mt-0.5 truncate font-mono text-[11.5px] text-muted-foreground">{c.slug}</div>
+            </div>
+            <button
+              onClick={(e) => { e.stopPropagation(); onQuickEdit(c); }}
+              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+              aria-label="Edição rápida"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between gap-2">
+            <StatusBadge status={c.status} />
+            <div className="text-[11.5px] tabular-nums text-muted-foreground">
+              {formatRelative(c.updatedAt)}
+            </div>
+          </div>
+
+          <div className="mt-2 flex flex-wrap gap-1">
+            <FilePill label="Regulamento" attached={c.hasRegulation} />
+            <FilePill label="Instruções" attached={c.hasInstructions} />
+          </div>
+        </div>
+      ))}
     </div>
   );
 };
