@@ -147,7 +147,7 @@ export const CampaignDetailPage = () => {
 
       {/* Tab content */}
       {tab === 'descricao' && (
-        <div className="mx-auto max-w-3xl">
+        <div className="max-w-2xl">
           <DescriptionEditor
             initialValue={campaign.regulationDescription}
             onSave={(v) => updateMut.mutate({ regulationDescription: v })}
@@ -162,7 +162,7 @@ export const CampaignDetailPage = () => {
       )}
 
       {tab === 'anexos' && (
-        <div className="mx-auto grid max-w-3xl gap-3">
+        <div className="grid max-w-2xl gap-3">
           <PdfUploadCard
             label="Regulamento"
             fileUrl={campaign.regulationFileUrl}

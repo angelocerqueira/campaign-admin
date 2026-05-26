@@ -57,10 +57,10 @@ export const DescriptionEditor = ({
         aria-invalid={hasError}
         aria-describedby={hasError ? 'description-error' : undefined}
       />
-      {/* Footer · ação destacada · status + counter sutil à esquerda · botão à direita */}
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          {/* Status / erro · primário */}
+      {/* Footer flat · status inline à esquerda · ação à direita */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+          {/* Status primário · dot + label */}
           {error ? (
             <span
               id="description-error"
@@ -81,12 +81,13 @@ export const DescriptionEditor = ({
               Sem alterações pendentes
             </span>
           )}
-          {/* Counter · secundário */}
+          <span className="text-muted-foreground/40" aria-hidden>·</span>
+          {/* Counter secundário · mono */}
           <span className={cn(
-            'font-mono text-[10.5px] tabular-nums text-muted-foreground/80',
+            'font-mono text-[11px] tabular-nums text-muted-foreground/80',
             (tooLong || tooShort) && 'text-destructive/80',
           )}>
-            {len} / {MAX_LEN} <span className="text-muted-foreground/50">·</span> mín. {MIN_LEN}
+            {len} / {MAX_LEN} <span className="text-muted-foreground/40">·</span> mín. {MIN_LEN}
           </span>
         </div>
         <Button
