@@ -1,13 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Megaphone, Search } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useMe } from '@/hooks/useMe';
-import { useCommandPalette } from '@/components/CommandPalette';
 
 export const AppShell = ({ children, crumb }: { children: React.ReactNode; crumb?: React.ReactNode }) => {
   const { pathname } = useLocation();
   const me = useMe();
-  const { open } = useCommandPalette();
 
   return (
     <div className="grid min-h-screen md:grid-cols-[240px_1fr]">
@@ -43,15 +41,6 @@ export const AppShell = ({ children, crumb }: { children: React.ReactNode; crumb
         <header className="sticky top-0 z-10 flex items-center gap-2 border-b bg-background/95 px-6 py-2.5 text-sm backdrop-blur supports-[backdrop-filter]:bg-background/80 md:px-8">
           <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-2">
             {crumb}
-            <div className="flex-1" />
-            <button
-              onClick={open}
-              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent"
-            >
-              <Search className="h-3.5 w-3.5" />
-              Buscar
-              <kbd className="rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px]">⌘K</kbd>
-            </button>
           </div>
         </header>
         <div className="flex-1 px-6 py-7 md:px-8">
