@@ -10,6 +10,8 @@ Teste técnico Full Stack Pleno. Plataforma administrativa pra consultar e edita
 
 **Repositório:** https://github.com/angelocerqueira/campaign-admin
 
+![Listagem de campanhas](docs/screenshots/campanhas-list.png)
+
 ## Stack
 
 - Backend: Node 20, Express, TypeScript, Prisma, PostgreSQL 16, Zod, Multer, Pino
