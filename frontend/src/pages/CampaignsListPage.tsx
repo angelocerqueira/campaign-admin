@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import type { CampaignStatus, CampaignSummary } from 'shared';
+import type { CampaignStatus, CampaignSummary, ListCampaignsQuery } from 'shared';
 import { AppShell } from '@/components/AppShell';
 import { CampaignFilters } from '@/components/CampaignFilters';
 import { CampaignTable } from '@/components/CampaignTable';
@@ -22,14 +22,16 @@ export const CampaignsListPage = () => {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [statuses, setStatuses] = useState<CampaignStatus[]>([]);
+  const [sort, setSort] = useState<ListCampaignsQuery['sort']>('updatedAt:desc');
   const [sheet, setSheet] = useState<SheetMode>(null);
 
   const { data, isLoading, isError, error, refetch, isFetching } = useCampaigns({
-    page, pageSize: PAGE_SIZE, search, statuses,
+    page, pageSize: PAGE_SIZE, search, statuses, sort,
   });
 
   const onSearch = (s: string) => { setSearch(s); setPage(1); };
   const onStatusesChange = (s: CampaignStatus[]) => { setStatuses(s); setPage(1); };
+  const onSortChange = (s: ListCampaignsQuery['sort']) => { setSort(s); setPage(1); };
   const clearFilters = () => { setSearch(''); setStatuses([]); setPage(1); };
 
   const crumb = <span className="font-medium">Campanhas</span>;
@@ -84,6 +86,8 @@ export const CampaignsListPage = () => {
         <>
           <CampaignTable
             items={data.data}
+            sort={sort}
+            onSortChange={onSortChange}
             onQuickEdit={(c) => setSheet({ kind: 'edit', campaign: c })}
           />
           <Pagination

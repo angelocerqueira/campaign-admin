@@ -87,6 +87,7 @@ export const PdfUploadCard = ({
               rel="noreferrer"
               className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
               title="Abrir"
+              aria-label={`Abrir PDF de ${label.toLowerCase()}`}
             >
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -95,6 +96,7 @@ export const PdfUploadCard = ({
               disabled={isRemoving}
               className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
               title="Substituir"
+              aria-label={`Substituir PDF de ${label.toLowerCase()}`}
             >
               <Replace className="h-3.5 w-3.5" />
             </button>
@@ -107,6 +109,7 @@ export const PdfUploadCard = ({
               disabled={isRemoving}
               className="rounded p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
               title="Remover"
+              aria-label={`Remover PDF de ${label.toLowerCase()}`}
             >
               {isRemoving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
             </button>

@@ -1,13 +1,17 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { Paperclip, Pencil, ArrowUpRight } from 'lucide-react';
-import type { CampaignSummary } from 'shared';
+import { Paperclip, Pencil, ArrowUpRight, ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
+import type { CampaignSummary, ListCampaignsQuery } from 'shared';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StatusBadge } from './StatusBadge';
 import { formatDate, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+type SortKey = ListCampaignsQuery['sort'];
+
 interface Props {
   items: CampaignSummary[];
+  sort: SortKey;
+  onSortChange: (sort: SortKey) => void;
   onQuickEdit: (item: CampaignSummary) => void;
 }
 
@@ -18,17 +22,55 @@ export const CampaignTable = (props: Props) => (
   </>
 );
 
-const DesktopTable = ({ items, onQuickEdit }: Props) => {
+const cycleSort = (field: 'name' | 'updatedAt', current: SortKey): SortKey => {
+  const [curField, curDir] = current.split(':') as ['name' | 'updatedAt', 'asc' | 'desc'];
+  if (curField !== field) return `${field}:desc` as SortKey;
+  return curDir === 'desc' ? (`${field}:asc` as SortKey) : (`${field}:desc` as SortKey);
+};
+
+const SortableHead = ({
+  field, label, sort, onSortChange, align = 'left',
+}: {
+  field: 'name' | 'updatedAt';
+  label: string;
+  sort: SortKey;
+  onSortChange: (s: SortKey) => void;
+  align?: 'left' | 'right';
+}) => {
+  const [curField, curDir] = sort.split(':') as ['name' | 'updatedAt', 'asc' | 'desc'];
+  const active = curField === field;
+  const Icon = !active ? ChevronsUpDown : curDir === 'desc' ? ChevronDown : ChevronUp;
+  return (
+    <button
+      onClick={() => onSortChange(cycleSort(field, sort))}
+      className={cn(
+        'group inline-flex items-center gap-1 text-inherit transition-colors hover:text-foreground',
+        align === 'right' && 'flex-row-reverse',
+        active && 'text-foreground',
+      )}
+      aria-label={`Ordenar por ${label}`}
+    >
+      {label}
+      <Icon className={cn('h-3 w-3 transition-opacity', active ? 'opacity-100' : 'opacity-40 group-hover:opacity-100')} />
+    </button>
+  );
+};
+
+const DesktopTable = ({ items, sort, onSortChange, onQuickEdit }: Props) => {
   const navigate = useNavigate();
   return (
     <div className="hidden overflow-hidden rounded-lg border bg-background md:block">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/30">
-            <TableHead className="w-[36%] min-w-[260px]">Campanha</TableHead>
+            <TableHead className="w-[36%] min-w-[260px]">
+              <SortableHead field="name" label="Campanha" sort={sort} onSortChange={onSortChange} />
+            </TableHead>
             <TableHead className="w-[12%] min-w-[110px]">Estado</TableHead>
             <TableHead className="w-[22%] min-w-[220px]">Documentos</TableHead>
-            <TableHead className="w-[20%] min-w-[180px] text-right">Atualizada</TableHead>
+            <TableHead className="w-[20%] min-w-[180px] text-right">
+              <SortableHead field="updatedAt" label="Atualizada" sort={sort} onSortChange={onSortChange} align="right" />
+            </TableHead>
             <TableHead className="w-[10%] min-w-[80px] text-right">Ações</TableHead>
           </TableRow>
         </TableHeader>

@@ -1,9 +1,13 @@
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import type { CampaignStatus } from 'shared';
+import type { CampaignStatus, ListCampaignsQuery } from 'shared';
 import { api } from '@/lib/api';
 
 export const useCampaigns = (params: {
-  page: number; pageSize: number; search: string; statuses: CampaignStatus[];
+  page: number;
+  pageSize: number;
+  search: string;
+  statuses: CampaignStatus[];
+  sort: ListCampaignsQuery['sort'];
 }) =>
   useQuery({
     queryKey: ['campaigns', params],
@@ -12,6 +16,7 @@ export const useCampaigns = (params: {
       pageSize: params.pageSize,
       search: params.search || undefined,
       status: params.statuses.length > 0 ? params.statuses : undefined,
+      sort: params.sort,
     }),
     placeholderData: keepPreviousData,
   });

@@ -137,6 +137,14 @@ export const CampaignFormSheet = ({
   const showError = (field: FieldKey) =>
     (touched[field] || submitAttempted) && fieldErrors[field];
 
+  const tryClose = () => {
+    if (dirty && !isPending) {
+      const ok = window.confirm('Há alterações não salvas. Deseja fechar mesmo assim?');
+      if (!ok) return;
+    }
+    onOpenChange(false);
+  };
+
   const submit = () => {
     setSubmitAttempted(true);
     if (!canSubmit) return;
@@ -169,8 +177,8 @@ export const CampaignFormSheet = ({
     : 'Preencha os dados base. Anexos de PDF ficam disponíveis após criar.';
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetHeader title={title} description={description} onClose={() => onOpenChange(false)} />
+    <Sheet open={open} onOpenChange={(o) => (o ? onOpenChange(true) : tryClose())}>
+      <SheetHeader title={title} description={description} onClose={tryClose} />
       <SheetBody>
         {isEdit && loadingDetail ? (
           <div className="flex h-40 items-center justify-center">
@@ -255,7 +263,7 @@ export const CampaignFormSheet = ({
         )}
       </SheetBody>
       <SheetFooter>
-        <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+        <Button variant="outline" size="sm" onClick={tryClose}>
           Cancelar
         </Button>
         <Button size="sm" onClick={submit} disabled={!dirty || isPending || (!isEdit && hasErrors)}>
