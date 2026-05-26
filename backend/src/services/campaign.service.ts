@@ -133,6 +133,24 @@ export const updateFileUrl = async (
   return { fileUrl: url, updatedAt: updated.updatedAt.toISOString(), previousUrl };
 };
 
+export const softDeleteCampaign = async (
+  id: string,
+): Promise<{ deletedAt: string; filesToCleanup: string[] }> => {
+  const existing = await prisma.campaign.findFirst({ where: { id, deletedAt: null } });
+  if (!existing) throw notFound('Campanha', id);
+
+  const updated = await prisma.campaign.update({
+    where: { id },
+    data: { deletedAt: new Date() },
+  });
+
+  // Retorna URLs dos arquivos pra route handler limpar do disco
+  const filesToCleanup = [existing.regulationFileUrl, existing.instructionFileUrl]
+    .filter((u): u is string => u !== null);
+
+  return { deletedAt: updated.deletedAt!.toISOString(), filesToCleanup };
+};
+
 export const clearFileUrl = async (
   id: string,
   field: 'regulationFileUrl' | 'instructionFileUrl'

@@ -43,6 +43,15 @@ campaignsRouter.patch('/:id', writeLimiter, async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+campaignsRouter.delete('/:id', writeLimiter, async (req, res, next) => {
+  try {
+    const result = await service.softDeleteCampaign(req.params.id);
+    // Limpa PDFs anexados do disco (best-effort, não bloqueia a resposta)
+    await Promise.all(result.filesToCleanup.map((url) => files.deletePdfByUrl(url)));
+    res.json({ deletedAt: result.deletedAt });
+  } catch (e) { next(e); }
+});
+
 const uploadEndpoint = (field: 'regulationFileUrl' | 'instructionFileUrl') =>
   async (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
     pdfUpload(req, res, async (uploadErr) => {

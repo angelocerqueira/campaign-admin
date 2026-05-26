@@ -138,6 +138,8 @@ export const api = {
   fileUrl: (relativeUrl: string) => `${BASE}${relativeUrl}`,
   removeFile: (id: string, kind: 'regulation' | 'instruction'): Promise<{ updatedAt: string }> =>
     fetchJson(`${BASE}/api/campaigns/${id}/${kind}`, { method: 'DELETE' }),
+  deleteCampaign: (id: string): Promise<{ deletedAt: string }> =>
+    fetchJson(`${BASE}/api/campaigns/${id}`, { method: 'DELETE' }),
   getMe: (): Promise<MeResponse> => fetchJson(`${BASE}/api/auth/me`),
   getDevToken: (): Promise<DevTokenResponse> =>
     fetchJson(`${BASE}/api/auth/dev-token`, { method: 'POST' }),

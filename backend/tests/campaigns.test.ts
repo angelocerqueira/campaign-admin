@@ -181,6 +181,33 @@ describe('Campaigns API', () => {
       expect(after.body.regulationFileUrl).toBeNull();
     });
   });
+
+  describe('DELETE /api/campaigns/:id (soft-delete campanha)', () => {
+    it('soft-deletes and esconde de leituras subsequentes', async () => {
+      const created = await seedOne({ slug: 'test-soft-delete-target' });
+
+      const del = await authed(app).delete(`/api/campaigns/${created.id}`);
+      expect(del.status).toBe(200);
+      expect(del.body.deletedAt).toBeTruthy();
+
+      // GET detail filtra por deletedAt null → 404
+      const detail = await authed(app).get(`/api/campaigns/${created.id}`);
+      expect(detail.status).toBe(404);
+      expect(detail.body.error.code).toBe('CAMPAIGN_NOT_FOUND');
+
+      // GET list não inclui mais
+      const list = await authed(app).get(`/api/campaigns?search=${created.id}`);
+      expect(list.body.data).toHaveLength(0);
+    });
+
+    it('retorna 404 ao tentar deletar duas vezes', async () => {
+      const created = await seedOne({ slug: 'test-double-delete' });
+      await authed(app).delete(`/api/campaigns/${created.id}`);
+      const second = await authed(app).delete(`/api/campaigns/${created.id}`);
+      expect(second.status).toBe(404);
+      expect(second.body.error.code).toBe('CAMPAIGN_NOT_FOUND');
+    });
+  });
 });
 
 describe('Auth API', () => {

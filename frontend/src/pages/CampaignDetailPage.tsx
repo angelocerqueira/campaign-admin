@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import {
-  Clock, ChevronRight, Copy, Check, Calendar, FileText, ArrowLeft, Pencil, AlignLeft,
+  Clock, ChevronRight, Copy, Check, Calendar, FileText, ArrowLeft, Pencil, AlignLeft, Trash2, Loader2,
 } from 'lucide-react';
 import type { CampaignStatus, CampaignSummary } from 'shared';
 import { AppShell } from '@/components/AppShell';
@@ -17,6 +17,7 @@ import { useCampaign } from '@/hooks/useCampaign';
 import { useUpdateCampaign } from '@/hooks/useUpdateCampaign';
 import { useUploadFile } from '@/hooks/useUploadFile';
 import { useRemoveFile } from '@/hooks/useRemoveFile';
+import { useDeleteCampaign } from '@/hooks/useDeleteCampaign';
 import { ApiError, fieldErrorOf } from '@/lib/api';
 import { formatDate, formatRelative } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -33,6 +34,7 @@ export const CampaignDetailPage = () => {
   const instUpload = useUploadFile(campaign?.id, slug, 'instruction');
   const regRemove = useRemoveFile(campaign?.id, slug, 'regulation');
   const instRemove = useRemoveFile(campaign?.id, slug, 'instruction');
+  const deleteMut = useDeleteCampaign(campaign?.id, () => navigate('/campanhas', { replace: true }));
   const [editOpen, setEditOpen] = useState(false);
   const [tab, setTab] = useState<Tab>('descricao');
 
@@ -106,10 +108,32 @@ export const CampaignDetailPage = () => {
               <span className="font-mono text-xs text-muted-foreground">{campaign.slug}</span>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-            <Pencil className="mr-1.5 h-3.5 w-3.5" />
-            Editar metadados
-          </Button>
+          <div className="flex flex-shrink-0 items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+              <Pencil className="mr-1.5 h-3.5 w-3.5" />
+              Editar metadados
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const ok = window.confirm(
+                  `Excluir a campanha "${campaign.name}"?\n\nEsta ação faz soft-delete: a campanha some das listagens mas o registro fica preservado no banco.`,
+                );
+                if (ok) deleteMut.mutate();
+              }}
+              disabled={deleteMut.isPending}
+              className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+              aria-label={`Excluir campanha ${campaign.name}`}
+            >
+              {deleteMut.isPending ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              Excluir
+            </Button>
+          </div>
         </div>
 
         {/* Metadata inline · 1 linha discreta */}
