@@ -1,13 +1,22 @@
 import type {
   Campaign,
+  DevTokenResponse,
   ListCampaignsQuery,
   ListCampaignsResponse,
+  MeResponse,
   UpdateCampaignBody,
   UploadResponse,
   ErrorResponse,
 } from 'shared';
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:3001';
+const TOKEN_KEY = 'matilha:token';
+
+export const tokenStore = {
+  get: () => (typeof localStorage === 'undefined' ? null : localStorage.getItem(TOKEN_KEY)),
+  set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
 
 export class ApiError extends Error {
   constructor(
@@ -18,10 +27,15 @@ export class ApiError extends Error {
   }
 }
 
+const authHeader = (): Record<string, string> => {
+  const t = tokenStore.get();
+  return t ? { Authorization: `Bearer ${t}` } : {};
+};
+
 const fetchJson = async <T>(url: string, init?: RequestInit): Promise<T> => {
   const res = await fetch(url, {
     ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers: { 'Content-Type': 'application/json', ...authHeader(), ...init?.headers },
   });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({
@@ -55,6 +69,7 @@ export const api = {
     fd.append('file', file);
     const res = await fetch(`${BASE}/api/campaigns/${id}/${kind}`, {
       method: 'POST',
+      headers: { ...authHeader() },
       body: fd,
     });
     if (!res.ok) {
@@ -66,4 +81,7 @@ export const api = {
     return res.json();
   },
   fileUrl: (relativeUrl: string) => `${BASE}${relativeUrl}`,
+  getMe: (): Promise<MeResponse> => fetchJson(`${BASE}/api/auth/me`),
+  getDevToken: (): Promise<DevTokenResponse> =>
+    fetchJson(`${BASE}/api/auth/dev-token`, { method: 'POST' }),
 };
