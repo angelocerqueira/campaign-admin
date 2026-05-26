@@ -96,17 +96,16 @@ export const CampaignFormSheet = ({
     const errs: Record<FieldKey, string | null> = { name: null, slug: null, description: null };
 
     if (isEdit) {
-      // Per-field: only validate fields that differ from initial (dirty)
+      // Em edit, descrição é editada na tab própria do detail (single source).
+      // Sheet só valida e envia name/slug/status.
       const dirtyBody: Partial<UpdateCampaignBody> = {};
       if (form.name !== initial.name) dirtyBody.name = form.name;
       if (form.slug !== initial.slug) dirtyBody.slug = form.slug;
-      if (form.description !== initial.description) dirtyBody.regulationDescription = form.description;
       const parsed = UpdateCampaignBodySchema.safeParse(dirtyBody);
       if (!parsed.success) {
         const flat = parsed.error.flatten().fieldErrors;
         if (flat.name?.length) errs.name = flat.name[0];
         if (flat.slug?.length) errs.slug = flat.slug[0];
-        if (flat.regulationDescription?.length) errs.description = flat.regulationDescription[0];
       }
     } else {
       const parsed = CreateCampaignBodySchema.safeParse({
@@ -125,12 +124,12 @@ export const CampaignFormSheet = ({
     return errs;
   }, [form, isEdit, initial]);
 
-  const hasErrors = !!(fieldErrors.name || fieldErrors.slug || fieldErrors.description);
-  const dirty =
-    form.name !== initial.name ||
-    form.slug !== initial.slug ||
-    form.status !== initial.status ||
-    form.description !== initial.description;
+  const hasErrors = isEdit
+    ? !!(fieldErrors.name || fieldErrors.slug)
+    : !!(fieldErrors.name || fieldErrors.slug || fieldErrors.description);
+  const dirty = isEdit
+    ? form.name !== initial.name || form.slug !== initial.slug || form.status !== initial.status
+    : form.name !== initial.name || form.slug !== initial.slug || form.status !== initial.status || form.description !== initial.description;
   const isPending = updateMut.isPending || createMut.isPending;
   const canSubmit = !hasErrors && dirty && !isPending && (!isEdit || !!detail);
 
@@ -153,7 +152,7 @@ export const CampaignFormSheet = ({
       if (form.name !== detail.name) payload.name = form.name;
       if (form.slug !== detail.slug) payload.slug = form.slug;
       if (form.status !== detail.status) payload.status = form.status;
-      if (form.description !== detail.regulationDescription) payload.regulationDescription = form.description;
+      // Descrição: única fonte é a tab Descrição do detail
       updateMut.mutate(payload, {
         onSuccess: (updated) => {
           if (updated.slug !== detail.slug) onCreated?.(updated.slug);
@@ -239,24 +238,30 @@ export const CampaignFormSheet = ({
               </div>
             </Field>
 
-            <Field
-              label="Descrição do regulamento"
-              required
-              hint={`${form.description.length} / ${CAMPAIGN_LIMITS.description.max}`}
-              error={showError('description')}
-            >
-              <Textarea
-                className="min-h-[180px] resize-y text-[13.5px] leading-relaxed"
-                value={form.description}
-                onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-                onBlur={() => setTouched((t) => ({ ...t, description: true }))}
-                placeholder="Descreva as regras desta campanha"
-              />
-            </Field>
-
             {!isEdit && (
+              <Field
+                label="Descrição do regulamento"
+                required
+                hint={`${form.description.length} / ${CAMPAIGN_LIMITS.description.max}`}
+                error={showError('description')}
+              >
+                <Textarea
+                  className="min-h-[180px] resize-y text-[13.5px] leading-relaxed"
+                  value={form.description}
+                  onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                  onBlur={() => setTouched((t) => ({ ...t, description: true }))}
+                  placeholder="Descreva as regras desta campanha"
+                />
+              </Field>
+            )}
+
+            {!isEdit ? (
               <p className="rounded-md border border-dashed bg-muted/30 px-3 py-2.5 text-[11.5px] text-muted-foreground">
                 Anexar PDFs de regulamento e instruções ficará disponível na página de detalhe após a criação.
+              </p>
+            ) : (
+              <p className="rounded-md border border-dashed bg-muted/30 px-3 py-2.5 text-[11.5px] text-muted-foreground">
+                Para editar a descrição do regulamento, use a tab <strong className="font-medium text-foreground">Descrição</strong> na página de detalhe.
               </p>
             )}
           </div>
