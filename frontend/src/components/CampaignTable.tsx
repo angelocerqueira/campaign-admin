@@ -11,10 +11,10 @@ export const CampaignTable = ({ items }: { items: CampaignSummary[] }) => (
     <Table>
       <TableHeader>
         <TableRow className="bg-muted/30">
-          <TableHead className="w-[44%]">Campanha</TableHead>
-          <TableHead className="w-[14%]">Estado</TableHead>
-          <TableHead className="w-[14%]">Documentos</TableHead>
-          <TableHead className="w-[28%] text-right">Atualizada</TableHead>
+          <TableHead className="w-[40%] min-w-[260px]">Campanha</TableHead>
+          <TableHead className="w-[12%] min-w-[110px]">Estado</TableHead>
+          <TableHead className="w-[24%] min-w-[220px]">Documentos</TableHead>
+          <TableHead className="w-[24%] min-w-[180px] text-right">Atualizada</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
