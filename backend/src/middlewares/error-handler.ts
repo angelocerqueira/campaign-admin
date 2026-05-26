@@ -13,11 +13,21 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
 
   if (err instanceof ZodError) {
+    const flat = err.flatten();
+    const localize = (msg: string) =>
+      msg.startsWith('Unrecognized key(s) in object:')
+        ? `Campos não reconhecidos: ${msg.replace(/^Unrecognized key\(s\) in object:\s*/, '')}`
+        : msg;
+    const formErrors = flat.formErrors.map(localize);
+    const hasFieldErrors = Object.keys(flat.fieldErrors).length > 0;
+    const message = hasFieldErrors
+      ? 'Dados inválidos'
+      : formErrors[0] ?? 'Dados inválidos';
     return res.status(400).json({
       error: {
         code: 'VALIDATION_ERROR',
-        message: 'Dados inválidos',
-        details: err.flatten().fieldErrors,
+        message,
+        details: hasFieldErrors ? flat.fieldErrors : formErrors,
         requestId,
       },
     });

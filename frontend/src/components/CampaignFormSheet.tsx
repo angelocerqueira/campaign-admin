@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Check, Plus } from 'lucide-react';
-import type { CampaignStatus, CampaignSummary, CreateCampaignBody, UpdateCampaignBody } from 'shared';
+import {
+  CAMPAIGN_LIMITS,
+  CreateCampaignBodySchema,
+  UpdateCampaignBodySchema,
+  type CampaignStatus,
+  type CampaignSummary,
+  type CreateCampaignBody,
+  type UpdateCampaignBody,
+} from 'shared';
 import { Sheet, SheetHeader, SheetBody, SheetFooter } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,26 +27,9 @@ const STATUS_OPTIONS: { value: CampaignStatus; label: string }[] = [
   { value: 'ARCHIVED', label: 'Arquivada' },
 ];
 
-const NAME_MIN = 3;
-const NAME_MAX = 160;
-const SLUG_MIN = 3;
-const SLUG_MAX = 80;
-const DESC_MAX = 3000;
-const SLUG_RE = /^[a-z0-9-]+$/;
-
-interface FormState {
-  name: string;
-  slug: string;
-  status: CampaignStatus;
-  description: string;
-}
-
-const EMPTY: FormState = {
-  name: '',
-  slug: '',
-  status: 'DRAFT',
-  description: '',
-};
+type FieldKey = 'name' | 'slug' | 'description';
+type FormState = { name: string; slug: string; status: CampaignStatus; description: string };
+const EMPTY: FormState = { name: '', slug: '', status: 'DRAFT', description: '' };
 
 type Mode =
   | { kind: 'create' }
@@ -65,6 +56,10 @@ export const CampaignFormSheet = ({
   });
 
   const [form, setForm] = useState<FormState>(EMPTY);
+  const [touched, setTouched] = useState<Record<FieldKey, boolean>>({
+    name: false, slug: false, description: false,
+  });
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [slugTouched, setSlugTouched] = useState(false);
 
   const initial: FormState = useMemo(() => {
@@ -83,41 +78,54 @@ export const CampaignFormSheet = ({
     if (open) {
       setForm(initial);
       setSlugTouched(isEdit);
+      setTouched({ name: false, slug: false, description: false });
+      setSubmitAttempted(false);
     }
   }, [open, initial, isEdit]);
 
-  // Auto-slug from name (create mode, while slug not manually edited)
   const setName = (name: string) => {
-    setForm((f) => ({
-      ...f,
-      name,
-      slug: !isEdit && !slugTouched ? slugify(name) : f.slug,
-    }));
+    setForm((f) => ({ ...f, name, slug: !isEdit && !slugTouched ? slugify(name) : f.slug }));
   };
   const setSlug = (slug: string) => {
     setSlugTouched(true);
     setForm((f) => ({ ...f, slug }));
   };
 
-  // Validation
-  const nameErr =
-    form.name.length === 0 ? 'obrigatório'
-    : form.name.length < NAME_MIN ? `mínimo ${NAME_MIN} caracteres`
-    : form.name.length > NAME_MAX ? `máximo ${NAME_MAX} caracteres`
-    : null;
-  const slugErr =
-    form.slug.length === 0 ? 'obrigatório'
-    : form.slug.length < SLUG_MIN ? `mínimo ${SLUG_MIN} caracteres`
-    : form.slug.length > SLUG_MAX ? `máximo ${SLUG_MAX} caracteres`
-    : !SLUG_RE.test(form.slug) ? 'apenas a-z, 0-9 e hífen'
-    : form.slug.startsWith('-') || form.slug.endsWith('-') ? 'não pode iniciar/terminar com hífen'
-    : null;
-  const descErr =
-    form.description.trim().length === 0 ? 'obrigatório'
-    : form.description.length > DESC_MAX ? `máximo ${DESC_MAX} caracteres`
-    : null;
+  // Centralized validation via shared Zod schemas
+  const fieldErrors = useMemo(() => {
+    const errs: Record<FieldKey, string | null> = { name: null, slug: null, description: null };
 
-  const hasErrors = !!(nameErr || slugErr || descErr);
+    if (isEdit) {
+      // Per-field: only validate fields that differ from initial (dirty)
+      const dirtyBody: Partial<UpdateCampaignBody> = {};
+      if (form.name !== initial.name) dirtyBody.name = form.name;
+      if (form.slug !== initial.slug) dirtyBody.slug = form.slug;
+      if (form.description !== initial.description) dirtyBody.regulationDescription = form.description;
+      const parsed = UpdateCampaignBodySchema.safeParse(dirtyBody);
+      if (!parsed.success) {
+        const flat = parsed.error.flatten().fieldErrors;
+        if (flat.name?.length) errs.name = flat.name[0];
+        if (flat.slug?.length) errs.slug = flat.slug[0];
+        if (flat.regulationDescription?.length) errs.description = flat.regulationDescription[0];
+      }
+    } else {
+      const parsed = CreateCampaignBodySchema.safeParse({
+        name: form.name,
+        slug: form.slug,
+        status: form.status,
+        regulationDescription: form.description,
+      });
+      if (!parsed.success) {
+        const flat = parsed.error.flatten().fieldErrors;
+        if (flat.name?.length) errs.name = flat.name[0];
+        if (flat.slug?.length) errs.slug = flat.slug[0];
+        if (flat.regulationDescription?.length) errs.description = flat.regulationDescription[0];
+      }
+    }
+    return errs;
+  }, [form, isEdit, initial]);
+
+  const hasErrors = !!(fieldErrors.name || fieldErrors.slug || fieldErrors.description);
   const dirty =
     form.name !== initial.name ||
     form.slug !== initial.slug ||
@@ -126,7 +134,11 @@ export const CampaignFormSheet = ({
   const isPending = updateMut.isPending || createMut.isPending;
   const canSubmit = !hasErrors && dirty && !isPending && (!isEdit || !!detail);
 
+  const showError = (field: FieldKey) =>
+    (touched[field] || submitAttempted) && fieldErrors[field];
+
   const submit = () => {
+    setSubmitAttempted(true);
     if (!canSubmit) return;
     if (isEdit && detail) {
       const payload: UpdateCampaignBody = {};
@@ -136,7 +148,7 @@ export const CampaignFormSheet = ({
       if (form.description !== detail.regulationDescription) payload.regulationDescription = form.description;
       updateMut.mutate(payload, {
         onSuccess: (updated) => {
-          if (updated.slug !== detail.slug) onCreated?.(updated.slug); // routes to new slug
+          if (updated.slug !== detail.slug) onCreated?.(updated.slug);
           onOpenChange(false);
         },
       });
@@ -166,10 +178,16 @@ export const CampaignFormSheet = ({
           </div>
         ) : (
           <div className="space-y-5">
-            <Field label="Nome" hint={`${form.name.length} / ${NAME_MAX}`} error={nameErr}>
+            <Field
+              label="Nome"
+              required
+              hint={`${form.name.length} / ${CAMPAIGN_LIMITS.name.max}`}
+              error={showError('name')}
+            >
               <Input
                 value={form.name}
                 onChange={(e) => setName(e.target.value)}
+                onBlur={() => setTouched((t) => ({ ...t, name: true }))}
                 placeholder="Ex: Black November · Pluri Marcas"
                 autoFocus={!isEdit}
               />
@@ -177,18 +195,24 @@ export const CampaignFormSheet = ({
 
             <Field
               label="Slug"
-              hint={!isEdit && !slugTouched ? 'gerado automaticamente' : `${form.slug.length} / ${SLUG_MAX}`}
-              error={slugErr}
+              required
+              hint={
+                !isEdit && !slugTouched
+                  ? 'gerado automaticamente'
+                  : `${form.slug.length} / ${CAMPAIGN_LIMITS.slug.max}`
+              }
+              error={showError('slug')}
             >
               <Input
                 value={form.slug}
                 onChange={(e) => setSlug(e.target.value)}
+                onBlur={() => setTouched((t) => ({ ...t, slug: true }))}
                 placeholder="ex: black-november-pluri-2026"
                 className="font-mono text-[12.5px]"
               />
             </Field>
 
-            <Field label="Estado">
+            <Field label="Estado" required>
               <div className="grid grid-cols-2 gap-1.5">
                 {STATUS_OPTIONS.map((opt) => (
                   <button
@@ -209,13 +233,15 @@ export const CampaignFormSheet = ({
 
             <Field
               label="Descrição do regulamento"
-              hint={`${form.description.length} / ${DESC_MAX}`}
-              error={descErr}
+              required
+              hint={`${form.description.length} / ${CAMPAIGN_LIMITS.description.max}`}
+              error={showError('description')}
             >
               <Textarea
                 className="min-h-[180px] resize-y text-[13.5px] leading-relaxed"
                 value={form.description}
                 onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+                onBlur={() => setTouched((t) => ({ ...t, description: true }))}
                 placeholder="Descreva as regras desta campanha"
               />
             </Field>
@@ -232,7 +258,7 @@ export const CampaignFormSheet = ({
         <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
           Cancelar
         </Button>
-        <Button size="sm" onClick={submit} disabled={!canSubmit}>
+        <Button size="sm" onClick={submit} disabled={!dirty || isPending || (!isEdit && hasErrors)}>
           {isPending ? (
             <><Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Salvando…</>
           ) : isEdit ? (
@@ -247,25 +273,23 @@ export const CampaignFormSheet = ({
 };
 
 const Field = ({
-  label, hint, error, children,
+  label, required, hint, error, children,
 }: {
   label: string;
+  required?: boolean;
   hint?: React.ReactNode;
-  error?: string | null;
+  error?: string | null | false;
   children: React.ReactNode;
 }) => (
   <section>
     <div className="mb-1.5 flex items-baseline justify-between">
       <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
+        {required && <span className="ml-0.5 text-destructive">*</span>}
       </label>
-      {hint && (
-        <span className={cn('font-mono text-[11px] text-muted-foreground')}>{hint}</span>
-      )}
+      {hint && <span className="font-mono text-[11px] text-muted-foreground">{hint}</span>}
     </div>
     {children}
-    {error && (
-      <p className="mt-1 text-[11px] text-destructive">{error}</p>
-    )}
+    {error && <p className="mt-1 text-[11px] text-destructive">{error}</p>}
   </section>
 );
