@@ -57,18 +57,37 @@ export const DescriptionEditor = ({
         aria-invalid={hasError}
         aria-describedby={hasError ? 'description-error' : undefined}
       />
-      <div className="mt-2 flex items-start justify-between gap-3 text-xs text-muted-foreground">
-        <div className="flex flex-col gap-0.5">
-          <span className={cn('font-mono tabular-nums', (tooLong || tooShort) && 'text-destructive')}>
-            <strong className={cn('font-semibold', (tooLong || tooShort) ? 'text-destructive' : 'text-foreground')}>{len}</strong>
-            {' / '}{MAX_LEN}
-            <span className="ml-2 text-muted-foreground">(mín. {MIN_LEN})</span>
-          </span>
-          {error && (
-            <span id="description-error" role="alert" className="text-[11px] text-destructive">
+      {/* Footer · ação destacada · status + counter sutil à esquerda · botão à direita */}
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-md border bg-muted/20 px-3 py-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {/* Status / erro · primário */}
+          {error ? (
+            <span
+              id="description-error"
+              role="alert"
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-destructive"
+            >
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-destructive" />
               {error}
             </span>
+          ) : dirty ? (
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-warning">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-warning" />
+              Alterações não salvas
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-[12px] text-muted-foreground">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-muted-foreground/40" />
+              Sem alterações pendentes
+            </span>
           )}
+          {/* Counter · secundário */}
+          <span className={cn(
+            'font-mono text-[10.5px] tabular-nums text-muted-foreground/80',
+            (tooLong || tooShort) && 'text-destructive/80',
+          )}>
+            {len} / {MAX_LEN} <span className="text-muted-foreground/50">·</span> mín. {MIN_LEN}
+          </span>
         </div>
         <Button
           size="sm"

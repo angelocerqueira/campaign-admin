@@ -92,17 +92,17 @@ export const CampaignDetailPage = () => {
       </Link>
 
       {/* Header */}
-      <div className="mb-6 border-b pb-6">
+      <div className="mb-6 border-b pb-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}</h1>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <StatusPicker
                 value={campaign.status}
                 onChange={onStatusChange}
                 isPending={updateMut.isPending && updateMut.variables?.status !== undefined}
               />
-              <span className="text-xs text-muted-foreground">·</span>
+              <span className="text-xs text-muted-foreground/50">·</span>
               <span className="font-mono text-xs text-muted-foreground">{campaign.slug}</span>
             </div>
           </div>
@@ -112,25 +112,20 @@ export const CampaignDetailPage = () => {
           </Button>
         </div>
 
-        {/* Metadata grid */}
-        <dl className="mt-5 grid grid-cols-1 gap-x-8 gap-y-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
-          <MetaRow icon={Calendar} label="Criada em">
-            <time dateTime={campaign.createdAt} className="font-mono tabular-nums">
-              {formatDate(campaign.createdAt)}
-            </time>
-          </MetaRow>
-          <MetaRow icon={Clock} label="Última atualização">
-            <time dateTime={campaign.updatedAt} className="font-mono tabular-nums">
-              {formatDate(campaign.updatedAt)}
-            </time>
-            <span className="ml-1.5 text-[11px] text-muted-foreground">
-              ({formatRelative(campaign.updatedAt)})
-            </span>
-          </MetaRow>
-          <MetaRow icon={Copy} label="ID (para suporte)" iconClassName="cursor-default">
-            <CopyableId id={campaign.id} />
-          </MetaRow>
-        </dl>
+        {/* Metadata inline · 1 linha discreta */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar className="h-3 w-3 text-muted-foreground/60" />
+            Criada {formatDate(campaign.createdAt)}
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-3 w-3 text-muted-foreground/60" />
+            Atualizada {formatRelative(campaign.updatedAt)}
+          </span>
+          <span className="text-muted-foreground/40">·</span>
+          <CopyableId id={campaign.id} />
+        </div>
       </div>
 
       {/* Tabs */}
@@ -243,25 +238,6 @@ const TabButton = ({
   </button>
 );
 
-const MetaRow = ({
-  icon: Icon, label, iconClassName, children,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  iconClassName?: string;
-  children: React.ReactNode;
-}) => (
-  <div className="flex items-center gap-2.5">
-    <Icon className={cn('h-3.5 w-3.5 flex-shrink-0 text-muted-foreground/70', iconClassName)} />
-    <div className="min-w-0 flex-1">
-      <dt className="text-[10.5px] font-medium uppercase tracking-wider text-muted-foreground/70">
-        {label}
-      </dt>
-      <dd className="mt-0.5 truncate text-[12px] text-foreground">{children}</dd>
-    </div>
-  </div>
-);
-
 const CopyableId = ({ id }: { id: string }) => {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
@@ -277,11 +253,13 @@ const CopyableId = ({ id }: { id: string }) => {
   return (
     <button
       onClick={handleCopy}
-      title={`Copiar id: ${id}`}
-      className="inline-flex items-center gap-1.5 rounded font-mono text-[12px] text-muted-foreground transition-colors hover:text-foreground"
+      title={`Copiar id completo: ${id}`}
+      aria-label={`Copiar id ${id}`}
+      className="inline-flex items-center gap-1.5 rounded font-mono text-[11.5px] text-muted-foreground transition-colors hover:text-foreground"
     >
+      <Copy className="h-3 w-3 text-muted-foreground/60" />
       <span className="truncate">{id.slice(0, 8)}…{id.slice(-4)}</span>
-      {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3 opacity-60" />}
+      {copied && <Check className="h-3 w-3 text-success" />}
     </button>
   );
 };
